@@ -290,6 +290,20 @@ private def docsHtml (docs? : Option String) : ExternalDeclHtml :=
 private def externalDeclSectionLabelId (decl : Name) (title : String) : String :=
   Informal.HtmlId.prefixed "bp-external-decl-section" s!"{decl.toString}:{title}"
 
+private def renderSourceTextSection? (decl : Name) (sourceText? : Option String) :
+    Option ExternalDeclHtml :=
+  open Verso.Output.Html in
+  match sourceText? with
+  | none => none
+  | some sourceText =>
+    let labelId := externalDeclSectionLabelId decl "Source"
+    some {{
+      <details class="bp_external_decl_section bp_external_decl_source_code" open="open">
+        <summary class="bp_external_decl_section_label" id={{labelId}}>"Source"</summary>
+        <pre class="bp_external_decl_source_text hl lean block">{{.text true sourceText}}</pre>
+      </details>
+    }}
+
 private def renderTitledSection? (decl : Name) (title : String) (rows : Array ExternalDeclHtml) :
     Option ExternalDeclHtml :=
   open Verso.Output.Html in
@@ -514,7 +528,8 @@ private def renderExternalDeclHeaderMeta
 private def renderDeclHtmlDocstringFromInfoE
     (decl : Name) (cinfo : ConstantInfo)
     (headerBadge? : Option ExternalDeclHeaderBadge := none)
-    (headerSource? : Option ExternalDeclHeaderSource := none) : MetaM ExternalDeclRenderResult :=
+    (headerSource? : Option ExternalDeclHeaderSource := none)
+    (sourceText? : Option String := none) : MetaM ExternalDeclRenderResult :=
   open Verso.Output.Html in do
   let env ← getEnv
   let declType ←
@@ -563,6 +578,8 @@ private def renderDeclHtmlDocstringFromInfoE
       sections := sections.push s
     if let some s := inductiveCtorsSection? then
       sections := sections.push s
+    if let some s := renderSourceTextSection? decl sourceText? then
+      sections := sections.push s
 
     let presentation := externalDeclPresentation declType cinfo
     let signatureHtml ← signatureToHtml presentation.keywordText signature
@@ -585,10 +602,12 @@ Errors represent rendering failures only; declaration lookup is handled by calle
 def renderDeclHtmlDirectFromInfoE
     (decl : Name) (cinfo : ConstantInfo)
     (headerBadge? : Option ExternalDeclHeaderBadge := none)
-    (headerSource? : Option ExternalDeclHeaderSource := none) : MetaM ExternalDeclRenderResult := do
+    (headerSource? : Option ExternalDeclHeaderSource := none)
+    (sourceText? : Option String := none) : MetaM ExternalDeclRenderResult := do
   try
     renderDeclHtmlDocstringFromInfoE decl cinfo
       (headerBadge? := headerBadge?) (headerSource? := headerSource?)
+      (sourceText? := sourceText?)
   catch ex =>
     return .error (.exception decl (← ex.toMessageData.toString))
 

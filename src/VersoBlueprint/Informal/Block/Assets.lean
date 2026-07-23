@@ -1595,6 +1595,22 @@ a.bp_external_decl_source_path:hover {
   text-transform: none;
 }
 
+.bp_external_decl_rendered summary.bp_external_decl_section_label {
+  cursor: pointer;
+}
+
+.bp_external_decl_rendered .bp_external_decl_source_text {
+  margin: 0;
+  padding: 0.4rem 0.35rem;
+  max-width: 100%;
+  overflow-x: auto;
+  background: transparent;
+  border: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  white-space: pre;
+}
+
 .bp_external_decl_rendered pre {
   overflow-x: auto;
 }

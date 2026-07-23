@@ -340,8 +340,9 @@ Module inclusion currently materializes the statement facet only. A separate
 informal `:::proof` body persisted in the defining module is not automatically
 registered in the consuming document. Proof prose written and traversed in the
 consuming document remains available through the ordinary proof facet. This is
-separate from the compiled Lean proof: Blueprint's external-declaration panel
-does not reproduce the original `:= by ...` source text.
+separate from the compiled Lean proof: the external-declaration panel reproduces
+the original `:= by ...` source text in its "Source" section, but that source
+text does not become informal proof prose.
 
 The first positional number has the same structural role as in Verso's regular
 `{include 0 Some.Document}` command. It is optional; without it, the generated
@@ -422,6 +423,13 @@ The informal proof outline can be maintained separately from the Lean proof.
 Do not also use `{blueprint_node "k-interpolation-space"}` merely to create the
 first occurrence in that case: the statement block is already the canonical
 placement. Later `{blueprint_node}` commands may reuse it elsewhere.
+
+The rendered external-declaration panel also includes the original declaration
+source text — the full authored declaration, including the definition body or
+`:= by ...` proof — as a collapsible "Source" section whenever the source file
+and declaration range are available at registration time. Set
+`verso.blueprint.externalCode.showSource` to `false` to render only the
+signature, docstring, and structure information without the source text.
 
 Automatic dependency inference is opt-in. Enable it locally with
 `(autoDeps := true)`, or set the file/section default with:
@@ -526,7 +534,7 @@ the inferred dependency edges.
 | Attach several labels to one Lean declaration, or several Lean declarations to one label | Supported. Associations are many-to-many and are deduplicated by canonical Lean name or Blueprint label as appropriate. |
 | Add a separate informal proof | Supported with `:::proof "label"` once the node has a statement payload. For an undocumented, dependency-free attribute node, first add a matching statement directive. A proof body persisted in an imported provider module is not yet materialized by `{includeBlueprintModule}` or an initial `{blueprint_node}` placement. |
 | Show the formal declaration | Supported as a highlighted external-declaration panel with its signature, kind-specific structure information, docstring, proof/completeness status, and source link when available. |
-| Show the original definition body or `:= by ...` proof text | Not currently supported by the compiled-declaration renderer. The panel renders the declaration interface, not the original source body. Use the source link, or a labeled inline Lean block when the exact authored proof text must be embedded in the page. |
+| Show the original definition body or `:= by ...` proof text | Supported. The panel includes the authored declaration source text as a collapsible "Source" section when the source file and declaration range are available at registration time. Disable it with `verso.blueprint.externalCode.showSource := false`. |
 | Put `parent`, `owner`, `tags`, `effort`, `priority`, or `pr_url` directly on `@[blueprint]` | Not currently supported. These remain Blueprint statement-block metadata. A separate attribute-side metadata surface needs an ownership and validation design before it is added. |
 | Use an unplaced attribute node in global views | The persistent node can contribute semantic graph/summary facts, but it has no page destination or rendered preview until it is placed in a Manual document. |
 
@@ -1439,6 +1447,11 @@ prefixes with document-order block counts.
 - `verso.blueprint.externalCode.strictResolve`
   - default: `false`
   - upgrades unresolved or ambiguous external Lean names from warnings to errors
+- `verso.blueprint.externalCode.showSource`
+  - default: `true`
+  - renders the original declaration source text (including the definition body
+    or `:= by ...` proof) as a collapsible "Source" section in external
+    declaration panels when the source file and declaration range are available
 - `verso.blueprint.externalCode.sourceLinkTemplate`
   - default: `""` (automatic GitHub links when the source file belongs to a
     Git checkout with a GitHub `origin` remote)

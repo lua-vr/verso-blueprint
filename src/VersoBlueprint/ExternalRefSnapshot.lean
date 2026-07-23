@@ -32,6 +32,21 @@ private def externalSourceLinkTemplate (opts : Lean.Options) : String :=
     verso.blueprint.externalCode.sourceLinkTemplate.name
     verso.blueprint.externalCode.sourceLinkTemplate.defValue
 
+/--
+When enabled, external declaration panels include the original declaration
+source text (including the definition body or `:= by ...` proof) whenever the
+source file and declaration range are available.
+-/
+register_option verso.blueprint.externalCode.showSource : Bool := {
+  defValue := true
+  descr := "Render the original declaration source text (definition body / proof) inside external declaration panels when the source file and declaration range are available"
+}
+
+private def externalCodeShowSource (opts : Lean.Options) : Bool :=
+  opts.get
+    verso.blueprint.externalCode.showSource.name
+    verso.blueprint.externalCode.showSource.defValue
+
 private def workspaceRelativeSourcePath? (workspaceRoot sourcePath : System.FilePath) : Option String :=
   let root := workspaceRoot.toString
   let sep := System.FilePath.pathSeparator.toString
@@ -234,6 +249,36 @@ private def mkProvenance (workspaceRoot : System.FilePath)
     | none =>
       .outWorkspace moduleName none
 
+private def declarationSourceSlice? (contents : String) (range : Lean.DeclarationRange) : Option String :=
+  let startLine := range.pos.line
+  let endLine := range.endPos.line
+  if startLine == 0 || endLine < startLine then
+    none
+  else
+    let lines := (contents.splitOn "\n").toArray
+    if lines.size < endLine then
+      none
+    else
+      let selected := lines.extract (startLine - 1) endLine
+      let lastIdx := selected.size - 1
+      let selected := selected.set! lastIdx ((selected[lastIdx]!.take range.endPos.column).toString)
+      let selected := selected.set! 0 ((selected[0]!.drop range.pos.column).toString)
+      let text := String.intercalate "\n" selected.toList
+      let text := text.trimAsciiEnd.toString
+      if text.isEmpty then none else some text
+
+private def declarationSourceText? (sourcePath? : Option System.FilePath)
+    (range? : Option Lean.DeclarationRange) : IO (Option String) := do
+  let some sourcePath := sourcePath? | return none
+  let some range := range? | return none
+  let contents? ←
+    try
+      pure (some (← IO.FS.readFile sourcePath))
+    catch _ =>
+      pure none
+  let some contents := contents? | return none
+  return declarationSourceSlice? contents range
+
 private def externalDeclStatusBadge (status : Data.ProvedStatus) : ExternalDeclHeaderBadge :=
   let view := status.presentation
   { className := view.externalDeclClass, text := view.externalHeaderText }
@@ -283,10 +328,16 @@ def externalRefSnapshot (opts : Lean.Options) (workspaceRoot : System.FilePath)
     let sourceHref? ←
       liftM <| sourceLinkHref? opts workspaceRoot moduleName? sourcePath? (ranges?.map (fun r => r.range))
     let headerSource? := externalDeclHeaderSource? workspaceRoot moduleName? sourcePath? sourceHref?
+    let sourceText? ←
+      if externalCodeShowSource opts then
+        liftM <| declarationSourceText? sourcePath? (ranges?.map (fun r => r.range))
+      else
+        pure none
     let renderResult ←
       (renderDeclHtmlDirectFromInfoE canonical cinfo
         (headerBadge? := some (externalDeclStatusBadge ref.provedStatus))
-        (headerSource? := headerSource?)).run'
+        (headerSource? := headerSource?)
+        (sourceText? := sourceText?)).run'
     let render : Data.ExternalDeclRender :=
       match renderResult with
       | .ok html => .ok html

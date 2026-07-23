@@ -277,4 +277,29 @@ private def htmlTestContext :
       | .error _ => true
       | .ok _ => false)
 
+/-- info: true -/
+#guard_msgs in
+#eval
+  show Lean.CoreM Bool from do
+    let opts ← Lean.getOptions
+    let sameThm ← Informal.externalRefSnapshotAtCurrentDir opts
+      ({ (Informal.Data.ExternalRef.ofName `Verso.VersoBlueprintTests.ExternalDeclRender.sameModuleRenderThm) with kind := .theorem })
+    let sourceShown :=
+      match sameThm.render with
+      | .ok rendered =>
+        let out := rendered.selfContained
+        out.contains "class=\"bp_external_decl_section bp_external_decl_source_code\"" &&
+          out.contains "bp_external_decl_source_text" &&
+          out.contains "theorem sameModuleRenderThm : True := by" &&
+          out.contains "trivial"
+      | .error _ => false
+    let sameDefNoSource ← Informal.externalRefSnapshotAtCurrentDir
+      (Informal.verso.blueprint.externalCode.showSource.set opts false)
+      (Informal.Data.ExternalRef.ofName `Verso.VersoBlueprintTests.ExternalDeclRender.sameModuleRenderDef)
+    let sourceDisabledHidden :=
+      match sameDefNoSource.render with
+      | .ok rendered => !rendered.selfContained.contains "bp_external_decl_source_code"
+      | .error _ => false
+    pure (sourceShown && sourceDisabledHidden)
+
 end Verso.VersoBlueprintTests.ExternalDeclRender
