@@ -10,6 +10,8 @@ require lean_vir from git "https://github.com/ejgallego/lean-vir"@"v4.37.0-rc1"
 
 package VersoBlueprint where
   leanOptions := #[⟨`experimental.module, true⟩]
+  -- Sources are not yet `module`s but import `VersoSlides` (`requiresModuleSystem`).
+  allowNonModules := true
 
 input_dir embeddedBlueprintAssets where
   path := "src/VersoBlueprint"
